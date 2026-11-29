@@ -25,6 +25,18 @@ namespace FlashAccess
         return prefs.getUInt("steps", 0);
     }
 
+    struct WiFiCredentials loadWiFi() {
+      return {
+        prefs.getString("wifi_ssid", ""),
+        prefs.getString("wifi_pw", "")
+      };
+    }
+
+    void saveWiFi(String& ssid, String& pw) {
+      prefs.putString("wifi_ssid", ssid);
+      prefs.putString("wifi_pw", pw);
+    }
+
     void saveHeartRateSample(uint8_t heartRate)
     {
         // Keep a rolling index to store up to 288 samples (24 hours at 5-min intervals)

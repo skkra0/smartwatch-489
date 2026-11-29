@@ -1,6 +1,7 @@
 #include <Wire.h>
 #include <Arduino.h>
 #include <Accel.h>
+#include <BLE.h>
 #include <Debug.h>
 #include <Screen.h>
 #include <Touch.h>
@@ -56,10 +57,11 @@ void setup() {
     DEBUG_PRINTLN("Touch is ready");
   }
   
-  // //using eileen's hostpot for now
-  // if (TimeManager::setup("Eileen's Hotspot", "eileenhotspot")) {
-  //   DEBUG_PRINTLN("TimeManager is ready");
-  // }
+  FlashAccess::setup(); // opens NVS; must run before anything reads or saves settings
+
+  // todo: write attempting to sync message to screen
+  TimeManager::setup();
+  BLE::setup();
 
   // if (BatteryMonitor::setup(6)) {
   //   DEBUG_PRINTLN("BatteryMonitor is ready");
@@ -74,7 +76,7 @@ void setup() {
   }
 
   //String text = TimeManager::getTimeString();
-  Screen::writeTime("TI:ME");
+  Screen::writeTime("--:--");
   Screen::writeBPM(bpm);
   Screen::writeSteps(steps);
 
@@ -98,7 +100,11 @@ void loop() {
     Screen::writeBPM(newBPM); 
   }
 
-  // todo: update time if time changed
+  // true after a setTime() and on each minute rollover
+  if (TimeManager::consumeTimeChanged()) {
+    String time = TimeManager::getTimeString();
+    Screen::writeTime(time);
+  }
 
   // int newBat = BatteryMonitor::getPercentage();
   // if (newBat != battery) {
@@ -110,6 +116,17 @@ void loop() {
     DEBUG_PRINTLN("touched");
   }
 
+  // light sleep stops the BLE controller and drops the link (and any write in progress),
+  // so stay awake while a central is connected; delay() still lets the NimBLE task run
+  if (BLE::isConnected()) {
+    delay(20);
+    return;
+  }
+
   Serial.flush();                                    // finish debug output before sleeping
-  esp_light_sleep_start();
+  // wake at the next minute boundary so the clock can be redrawn
+  if (TimeManager::isTimeSet()) {
+    esp_sleep_enable_timer_wakeup(TimeManager::microsUntilNextMinute());
+    esp_light_sleep_start();
+  }
 }
