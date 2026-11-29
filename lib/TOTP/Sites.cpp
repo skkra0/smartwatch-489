@@ -120,6 +120,10 @@ namespace Sites {
 
   const Site& get(size_t i) { return sites[i]; }
 
+  int indexOf(const char* issuer, const char* account) { return find(issuer, account); }
+
+  const char* label(const Site& site) { return site.issuer[0] ? site.issuer : site.account; }
+
   bool submitUpsert(const Site& site) {
     if (jobQueue == nullptr) return false;
     Job job;

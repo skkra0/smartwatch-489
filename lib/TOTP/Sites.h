@@ -29,9 +29,10 @@ namespace Sites
 
     size_t count();
     const Site& get(size_t i);
+    int indexOf(const char* issuer, const char* account); // -1 if missing
+    const char* label(const Site& site);                  // issuer, or account if no issuer
 
-    // Thread-safe: queue a change from another task (e.g. the NimBLE callback).
-    // The main loop applies it in tick(). False if the queue is full or setup() hasn't run.
+    // queue upsert or remove task to be applied by drainSiteJobs
     bool submitUpsert(const Site& site);
     bool submitRemove(const char* issuer, const char* account);
 

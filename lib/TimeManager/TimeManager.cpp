@@ -144,6 +144,13 @@ namespace TimeManager
         return 60000000ULL - intoMinute;
     }
 
+    uint64_t microsUntilNextSecond()
+    {
+        timeval tv;
+        gettimeofday(&tv, nullptr);
+        return 1000000ULL - tv.tv_usec;
+    }
+
     String getTimeString(void)
     {
         struct tm timeinfo;

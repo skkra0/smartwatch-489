@@ -5,16 +5,13 @@
 #include <Debug.h>
 #include <Screen.h>
 #include <Touch.h>
-#include <TOTP.h>
+#include <Sites.h>
+#include <UI.h>
 #include <Heart.h>
 #include <TimeManager.h>
 #include <Transmit.h>
 #include <BatteryMonitor.h>
 #include <FlashAccess.h>
-
-uint32_t steps = 0;
-uint16_t bpm = 0;
-int battery = 0;
 
 void i2cBusClear(int sda, int scl) {
     digitalWrite(scl, HIGH);             // preset levels so switching to output doesn't glitch low
@@ -77,49 +74,19 @@ void setup() {
     esp_sleep_enable_gpio_wakeup();
   }
 
-  //String text = TimeManager::getTimeString();
-  Screen::writeTime("--:--");
-  Screen::writeBPM(bpm);
-  Screen::writeSteps(steps);
-
-  // battery = BatteryMonitor::getPercentage();
-  Screen::writeBattery(battery);
+  UI::setup();
 }
 
 void loop() {
   Accel::drainFIFO();
   Heart::drainFIFO(); // todo: wire particle sensor interrupt
 
-  uint32_t newSteps = Accel::getSteps();
-  if (newSteps != steps) {
-    steps = newSteps;
-    Screen::writeSteps(newSteps);
-  }
+  if (Sites::drainSiteJobs()) UI::onSitesChanged();
 
-  uint16_t newBPM = Heart::getBPM();
-  if (newBPM != bpm) {
-    bpm = newBPM;
-    Screen::writeBPM(newBPM); 
-  }
+  Touch::Event event;
+  while (Touch::poll(event)) UI::handleTouch(event);
 
-  // true after a setTime() and on each minute rollover
-  if (TimeManager::consumeTimeChanged()) {
-    String time = TimeManager::getTimeString();
-    Screen::writeTime(time);
-  }
-
-  // int newBat = BatteryMonitor::getPercentage();
-  // if (newBat != battery) {
-  //   battery = newBat;
-  //   Screen::writeBattery(newBat);
-  // }
-
-  if (Touch::checkTouch()) {
-    DEBUG_PRINTLN("touched");
-  }
-
-
-  Sites::drainSiteJobs();
+  UI::tick();
 
   // light sleep stops the BLE controller and drops the link (and any write in progress),
   // so stay awake while a central is connected; delay() still lets the NimBLE task run
@@ -129,9 +96,9 @@ void loop() {
   }
 
   Serial.flush();                                    // finish debug output before sleeping
-  // wake at the next minute boundary so the clock can be redrawn
-  if (TimeManager::isTimeSet()) {
-    esp_sleep_enable_timer_wakeup(TimeManager::microsUntilNextMinute());
-    esp_light_sleep_start();
-  }
+  // wake when the screen next needs a redraw
+  // if (TimeManager::isTimeSet()) {
+  //  esp_sleep_enable_timer_wakeup(UI::microsUntilNextUpdate());
+  //  esp_light_sleep_start();
+  // }
 }

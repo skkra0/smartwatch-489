@@ -19,6 +19,7 @@ namespace TimeManager
 
     // Microseconds until the next minute boundary, for a light-sleep timer wakeup.
     uint64_t microsUntilNextMinute();
+    uint64_t microsUntilNextSecond();
 
     String getTimeString(void);
     String getDateString(void);
