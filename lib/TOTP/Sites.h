@@ -1,0 +1,39 @@
+#pragma once
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+
+struct Site
+{
+    char issuer[32] = {};
+    char account[64] = {};
+    uint8_t key[64] = {};
+    uint8_t keyLen = 0;
+    uint8_t algorithm = 0; // 0 = SHA1 1 = SHA256 2 = SHA512
+    uint8_t digits = 6;
+    uint16_t period = 30;
+
+    bool operator<(const Site& other) const {
+      int c = strcmp(issuer, other.issuer);
+      if (c != 0) {
+        return c < 0;
+      }
+      return strcmp(account, other.account) < 0;
+    }
+};
+
+namespace Sites
+{
+
+    void setup();
+
+    size_t count();
+    const Site& get(size_t i);
+
+    // Thread-safe: queue a change from another task (e.g. the NimBLE callback).
+    // The main loop applies it in tick(). False if the queue is full or setup() hasn't run.
+    bool submitUpsert(const Site& site);
+    bool submitRemove(const char* issuer, const char* account);
+
+    bool drainSiteJobs();
+}

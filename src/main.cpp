@@ -5,6 +5,7 @@
 #include <Debug.h>
 #include <Screen.h>
 #include <Touch.h>
+#include <TOTP.h>
 #include <Heart.h>
 #include <TimeManager.h>
 #include <Transmit.h>
@@ -58,6 +59,7 @@ void setup() {
   }
   
   FlashAccess::setup(); // opens NVS; must run before anything reads or saves settings
+  Sites::setup();
 
   // todo: write attempting to sync message to screen
   TimeManager::setup();
@@ -115,6 +117,9 @@ void loop() {
   if (Touch::checkTouch()) {
     DEBUG_PRINTLN("touched");
   }
+
+
+  Sites::drainSiteJobs();
 
   // light sleep stops the BLE controller and drops the link (and any write in progress),
   // so stay awake while a central is connected; delay() still lets the NimBLE task run
