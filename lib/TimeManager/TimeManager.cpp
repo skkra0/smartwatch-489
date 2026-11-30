@@ -55,6 +55,7 @@ namespace
 
 namespace TimeManager
 {
+    // depends on FlashAccess
     bool setup()
     {
       // load saved credentials

@@ -8,7 +8,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 
-#include "Sites.h"
+#include <TOTP/Sites.h>
 #include "TOTP.h"
 
 namespace
@@ -123,6 +123,10 @@ namespace Sites {
   int indexOf(const char* issuer, const char* account) { return find(issuer, account); }
 
   const char* label(const Site& site) { return site.issuer[0] ? site.issuer : site.account; }
+
+  bool code(const Site& site, time_t now, uint32_t& code) {
+    return TOTP::totp(site.key, site.keyLen, now, code, site.digits, site.period, (TOTP::Algorithm)site.algorithm);
+  }
 
   bool submitUpsert(const Site& site) {
     if (jobQueue == nullptr) return false;

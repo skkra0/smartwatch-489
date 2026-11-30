@@ -1,13 +1,14 @@
 #include <Arduino.h>
-#include <Accel.h>
-#include <Heart.h>
-#include <Screen.h>
-#include <Sites.h>
+#include <Debug.h>
+#include <Sensors/Accel.h>
+#include <Sensors/Heart.h>
+#include <TOTP/Sites.h>
 #include <TimeManager.h>
-#include <TOTP.h>
 #include <time.h>
 
-#include "UI.h"
+#include <UI.h>
+#include "Screen.h"
+#include "Touch.h"
 
 namespace
 {
@@ -222,8 +223,7 @@ namespace
             {
                 uint32_t code;
                 char text[12];
-                if (TOTP::totp(site.key, site.keyLen, now, code, site.digits, site.period,
-                               (TOTP::Algorithm)site.algorithm))
+                if (Sites::code(site, now, code))
                 {
                     snprintf(text, sizeof(text), "%0*u", site.digits, (unsigned)code);
                 }
@@ -235,7 +235,7 @@ namespace
                 lastCounter = counter;
             }
 
-            uint32_t remaining = TOTP::secondsRemaining(now, site.period);
+            uint32_t remaining = site.period - now % site.period;
             if (remaining != lastRemaining)
             {
                 Screen::writeCountdown(remaining, site.period);
@@ -284,16 +284,15 @@ namespace UI
 {
     void setup()
     {
+        if (!Screen::setup()) { DEBUG_PRINTLN("Screen setup failed"); }
+        if (!Touch::setup()) { DEBUG_PRINTLN("Touch setup failed"); }
         navigate(&home);
-    }
-
-    void handleTouch(const Touch::Event& event)
-    {
-        if (event.gesture != Touch::Gesture::None) current->onTouch(event);
     }
 
     void tick()
     {
+        Touch::Event event;
+        while (Touch::poll(event)) current->onTouch(event);
         current->tick();
     }
 

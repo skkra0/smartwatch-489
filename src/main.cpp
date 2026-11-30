@@ -1,17 +1,12 @@
 #include <Wire.h>
 #include <Arduino.h>
-#include <Accel.h>
 #include <BLE.h>
 #include <Debug.h>
-#include <Screen.h>
-#include <Touch.h>
-#include <Sites.h>
-#include <UI.h>
-#include <Heart.h>
-#include <TimeManager.h>
-#include <Transmit.h>
-#include <BatteryMonitor.h>
 #include <FlashAccess.h>
+#include <Sensors.h>
+#include <TimeManager.h>
+#include <TOTP/Sites.h>
+#include <UI.h>
 
 void i2cBusClear(int sda, int scl) {
     digitalWrite(scl, HIGH);             // preset levels so switching to output doesn't glitch low
@@ -40,51 +35,29 @@ void setup() {
     DEBUG_PRINTLN("i2c init failed");
   }
 
-  if (Accel::setup()) {
-    DEBUG_PRINTLN("setup fifo");
-    pinMode(41, INPUT);
-    gpio_wakeup_enable(GPIO_NUM_41, GPIO_INTR_HIGH_LEVEL);
-    esp_sleep_enable_gpio_wakeup();
-  }
+  Sensors::setup();
 
-  if (Screen::setup()) {
-    DEBUG_PRINTLN("Screen is ready");
-  }
-
-  if (Touch::setup()) {
-    DEBUG_PRINTLN("Touch is ready");
-  }
-  
   FlashAccess::setup(); // opens NVS; must run before anything reads or saves settings
+  // Depends on flash
   Sites::setup();
 
-  // todo: write attempting to sync message to screen
-  TimeManager::setup();
-  BLE::setup();
-
-  // if (BatteryMonitor::setup(6)) {
-  //   DEBUG_PRINTLN("BatteryMonitor is ready");
-  // }
-
-  if (Heart::setup()) {
-    DEBUG_PRINTLN("heart ok");
-    // MAX30102 INT is active-low: needs pull-up to keep it high normally
-    pinMode(42, INPUT_PULLUP);
-    gpio_wakeup_enable(GPIO_NUM_42, GPIO_INTR_LOW_LEVEL);
-    esp_sleep_enable_gpio_wakeup();
-  }
-
+  // Depends on Sites
   UI::setup();
+
+  // todo: write some attempting to sync message to screen
+  // depends on FlashAccess
+  TimeManager::setup();
+
+  // depends on FlashAccess, Sites
+  BLE::setup();
 }
 
 void loop() {
-  Accel::drainFIFO();
-  Heart::drainFIFO(); // todo: wire particle sensor interrupt
+  Sensors::tick();
 
-  if (Sites::drainSiteJobs()) UI::onSitesChanged();
-
-  Touch::Event event;
-  while (Touch::poll(event)) UI::handleTouch(event);
+  if (Sites::drainSiteJobs()) {
+    UI::onSitesChanged();
+  }
 
   UI::tick();
 

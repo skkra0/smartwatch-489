@@ -1,8 +1,8 @@
 #include <MAX30105.h>
 #include <Debug.h>
-#include <Heart.h>
-#include <Biquad.h>
-#include <Accel.h>
+#include <Sensors/Heart.h>
+#include "Biquad.h"
+#include <Sensors/Accel.h>
 
 namespace
 {

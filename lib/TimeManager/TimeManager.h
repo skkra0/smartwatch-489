@@ -5,12 +5,13 @@
 namespace TimeManager
 {
     // attempts wifi sync from saved credentials
+    // depends on FlashAccess to read credentials
     bool setup();
 
     // Set the clock. utc is Unix seconds; offsetMinutes is the current UTC offset (DST included).
     // Safe to call from the BLE task.
     void setTime(time_t utc, int16_t offsetMinutes);
-    void setTime(time_t utc); // keep the current offset
+    void setTime(time_t utc); // use current offset
 
     bool isTimeSet();
     // Returns true once after each setTime() and once per minute rollover,

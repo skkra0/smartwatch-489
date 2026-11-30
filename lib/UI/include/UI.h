@@ -1,16 +1,13 @@
 #pragma once
 #include <cstdint>
-#include <Touch.h>
 
 //   Home --swipe left--> Sites --tap row--> Code
 //   Home <-swipe right-- Sites <-swipe right or 60 s timeout-- Code
 //   Sites: swipe up/down pages through the list
 namespace UI
 {
-    // Call after Screen::setup() and Sites::setup()
+    // Depends on Sites
     void setup();
-
-    void handleTouch(const Touch::Event& event);
 
     // Redraws anything that changed this tick
     void tick();

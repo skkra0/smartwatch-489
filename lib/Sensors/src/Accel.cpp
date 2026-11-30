@@ -1,6 +1,6 @@
 #include <Wire.h>
 #include <Adafruit_LIS3DH.h>
-#include <Accel.h>
+#include <Sensors/Accel.h>
 #include <Debug.h>
 
 // Step counter based on this algorithm for ADXL367: https://www.analog.com/en/resources/app-notes/an-2554.html

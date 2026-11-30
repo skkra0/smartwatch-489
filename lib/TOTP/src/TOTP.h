@@ -3,8 +3,6 @@
 #include <cstdint>
 #include <ctime>
 
-#include "Sites.h"
-
 namespace TOTP {
   constexpr uint32_t DEFAULT_PERIOD = 30;
   constexpr uint8_t DEFAULT_DIGITS = 6;

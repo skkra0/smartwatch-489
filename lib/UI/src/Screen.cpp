@@ -49,27 +49,22 @@ namespace Screen
     tft.setRotation(0);
     tft.fillScreen(TFT_BLACK);
 
-    // Draw some test graphics
-    // set background to blue
+    // circular blue bckground
     tft.fillCircle(120, 120, 110, TFT_BLUE);
-    // set text color to white with blue background
+    // set text color, background
     tft.setTextColor(TFT_WHITE, TFT_BLUE);
     // set text datum to middle center
     tft.setTextDatum(MC_DATUM);
-    // draw string in the middle of the screen
-    //  tft.drawString("OK :3", 120, 120, 1);
 
-    // 1. Handle Touch Reset Pin first to wake up the controller
+    // Handle Touch Reset Pin first to wake up the controller
     pinMode(TP_RST, OUTPUT);
     digitalWrite(TP_RST, LOW);
     delay(10);
     digitalWrite(TP_RST, HIGH); // Pull high to take it out of reset
     delay(50);
 
-    // 3. Configure your interrupt pin (if your touch library needs it)
     pinMode(TP_INT, INPUT_PULLUP);
 
-    // todo: add actual error checking to this
     return true;
   }
 
@@ -103,7 +98,7 @@ namespace Screen
 
   void writeTitle(const char* text)
   {
-    writeFitted(text, 120, 42, 4, 150);
+    writeFitted(text, 120, 42, 4, 116);
   }
 
   void writeMessage(const char* text)
@@ -121,7 +116,7 @@ namespace Screen
   void writePageIndicator(int page, int count)
   {
     constexpr int16_t y = 204, spacing = 12;
-    tft.fillRect(50, y - 4, 140, 9, BG);
+    tft.fillRect(60, y - 4, 120, 9, BG);
     if (count <= 1) return;
     if (count > 10)
     {
@@ -138,7 +133,7 @@ namespace Screen
 
   void writeSiteName(const char* name)
   {
-    writeFitted(name, 120, 55, 4, 160);
+    writeFitted(name, 120, 55, 4, 150);
   }
 
   void writeCode(const char* code)

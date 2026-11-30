@@ -3,7 +3,7 @@
 #include <NimBLEDevice.h>
 #include <TimeManager.h>
 #include <FlashAccess.h>
-#include <TOTP.h>
+#include <TOTP/Sites.h>
 #include "BLE.h"
 
 namespace
