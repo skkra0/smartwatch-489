@@ -9,7 +9,7 @@ namespace UI
     // Depends on Sites
     void setup();
 
-    // Redraws anything that changed this tick
+    // redraw anything that changed this tick
     void tick();
 
     // Call when the sites list changes

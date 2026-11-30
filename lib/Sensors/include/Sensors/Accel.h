@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 
 #define ACCEL_COUNTS_PER_G    16384.0f // LIS3DH gives 16-bit signed accelerations. We configure it for ±2 g. Then 16384 = 1g
 #define ACCEL_SAMPLE_HZ       50

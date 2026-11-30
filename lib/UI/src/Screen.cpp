@@ -49,11 +49,11 @@ namespace Screen
     tft.setRotation(0);
     tft.fillScreen(TFT_BLACK);
 
-    // circular blue bckground
+    // circular blue background
     tft.fillCircle(120, 120, 110, TFT_BLUE);
     // set text color, background
     tft.setTextColor(TFT_WHITE, TFT_BLUE);
-    // set text datum to middle center
+    // set text datum(anchor point) to middle center
     tft.setTextDatum(MC_DATUM);
 
     // Handle Touch Reset Pin first to wake up the controller
@@ -109,6 +109,7 @@ namespace Screen
   void writeListRow(int16_t row, const char* text)
   {
     int16_t top = LIST_TOP + row * LIST_ROW_H;
+    tft.drawRect(LIST_LEFT - 2, top - 2, LIST_RIGHT - LIST_LEFT + 4, LIST_ROW_H + 4, FG);
     tft.fillRect(LIST_LEFT, top, LIST_RIGHT - LIST_LEFT, LIST_ROW_H, BG);
     if (text) writeFitted(text, 120, top + LIST_ROW_H / 2, 4, LIST_RIGHT - LIST_LEFT);
   }

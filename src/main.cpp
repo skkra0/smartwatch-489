@@ -61,13 +61,6 @@ void loop() {
 
   UI::tick();
 
-  // light sleep stops the BLE controller and drops the link (and any write in progress),
-  // so stay awake while a central is connected; delay() still lets the NimBLE task run
-  if (BLE::isConnected()) {
-    delay(20);
-    return;
-  }
-
   Serial.flush();                                    // finish debug output before sleeping
   // wake when the screen next needs a redraw
   // if (TimeManager::isTimeSet()) {
