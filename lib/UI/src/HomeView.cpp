@@ -16,7 +16,13 @@ namespace UI
 
     void HomeView::onTouch(const Touch::Event& e)
     {
-        if (e.gesture == Touch::Gesture::SwipeLeft) showSites();
+        switch (e.gesture) {
+            case Touch::Gesture::SwipeLeft: showSites(); break;
+            case Touch::Gesture::SwipeUp:
+            case Touch::Gesture::SwipeDown::
+                showSettings();
+                break;
+        }
     }
 
     void HomeView::tick()

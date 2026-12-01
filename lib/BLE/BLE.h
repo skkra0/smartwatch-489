@@ -2,7 +2,8 @@
 
 namespace BLE
 {
-    void setup();
+    void start();
+    void end();
 
     // is central (phone, laptop) connected
     bool isConnected();

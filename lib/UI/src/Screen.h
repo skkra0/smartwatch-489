@@ -23,6 +23,7 @@ namespace Screen
     void writeTitle(const char* text);
     void writeMessage(const char* text);
     void writeListRow(int16_t row, const char* text); // nullptr clears the row
+    int rowHitTest(int16_t x, int16_t y);
     void writePageIndicator(int page, int count);
 
     // code

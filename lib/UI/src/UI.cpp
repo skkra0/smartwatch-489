@@ -6,6 +6,8 @@
 #include "HomeView.h"
 #include "Screen.h"
 #include "SitesView.h"
+#include "SettingsView.h"
+#include "SyncView.h"
 #include "Touch.h"
 
 namespace
@@ -13,6 +15,8 @@ namespace
     UI::HomeView home;
     UI::SitesView sites;
     UI::CodeView code;
+    UI::SettingsView settings;
+    UI::SyncView sync_;
     UI::View* current = nullptr;
 
     void navigate(UI::View* next)
@@ -26,7 +30,8 @@ namespace UI
 {
     void showHome() { navigate(&home); }
     void showSites() { navigate(&sites); }
-
+    void showSettings() { navigate(&settings); }
+    void showSync() { navigate(&sync_); }
     void showCode(size_t siteIndex)
     {
         code.setSite(siteIndex);
@@ -51,6 +56,11 @@ namespace UI
     {
         if (current == &sites) sites.enter();
         else if (current == &code) code.onSitesChanged();
+    }
+
+    bool allowsSleep()
+    {
+        return current->allowsSleep();
     }
 
     uint64_t microsUntilNextUpdate()

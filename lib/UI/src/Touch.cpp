@@ -22,8 +22,8 @@ namespace
   {
     switch (id)
     {
-      case SWIPE_UP: return Touch::Gesture::SwipeUp;
-      case SWIPE_DOWN: return Touch::Gesture::SwipeDown;
+      case SWIPE_UP: return Touch::Gesture::SwipeDown;
+      case SWIPE_DOWN: return Touch::Gesture::SwipeUp;
       case SWIPE_LEFT: return Touch::Gesture::SwipeLeft;
       case SWIPE_RIGHT: return Touch::Gesture::SwipeRight;
       case SINGLE_CLICK: return Touch::Gesture::Tap;

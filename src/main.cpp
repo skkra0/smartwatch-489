@@ -1,5 +1,6 @@
 #include <Wire.h>
 #include <Arduino.h>
+#include <esp_sleep.h>
 #include <BLE.h>
 #include <Debug.h>
 #include <FlashAccess.h>
@@ -48,8 +49,7 @@ void setup() {
   // depends on FlashAccess
   TimeManager::setup();
 
-  // depends on FlashAccess, Sites
-  BLE::setup();
+  // BLE stays off until the user turns on sync mode in Settings
 }
 
 void loop() {
@@ -61,10 +61,14 @@ void loop() {
 
   UI::tick();
 
+  // stay awake while the BLE radio is on (sync view)
+  if (!UI::allowsSleep()) {
+    return;
+  }
+
   Serial.flush();                                    // finish debug output before sleeping
-  // wake when the screen next needs a redraw
-  // if (TimeManager::isTimeSet()) {
-  //  esp_sleep_enable_timer_wakeup(UI::microsUntilNextUpdate());
-  //  esp_light_sleep_start();
-  // }
+  // wake when the screen next needs a redraw; touch and sensor GPIO
+  // wakeups are enabled in Touch::setup and Sensors::setup
+  esp_sleep_enable_timer_wakeup(UI::microsUntilNextUpdate());
+  esp_light_sleep_start();
 }

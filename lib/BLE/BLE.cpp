@@ -190,8 +190,12 @@ namespace
 
 namespace BLE
 {
-    void setup()
+    void start()
     {
+        if (NimBLEDevice::isInitialized()) {
+          return;
+        }
+
         NimBLEDevice::init(DEVICE_NAME);
 
         // NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_YESNO);
@@ -221,6 +225,15 @@ namespace BLE
         }
 
         DEBUG_PRINTLN("setup ble server");
+    }
+
+    void end() {
+      if (!NimBLEDevice::isInitialized()) {
+        return;
+      }
+      // clearAll: delete the server/services so the next start() rebuilds them
+      NimBLEDevice::deinit(true);
+      DEBUG_PRINTLN("ble off");
     }
 
     bool isConnected()

@@ -114,6 +114,14 @@ namespace Screen
     if (text) writeFitted(text, 120, top + LIST_ROW_H / 2, 4, LIST_RIGHT - LIST_LEFT);
   }
 
+  int rowHitTest(int16_t x, int16_t y) {
+    if (x < LIST_LEFT || x >= LIST_RIGHT) return -1;
+    if (y < LIST_TOP) return -1;
+    int row = (y - LIST_TOP) / LIST_ROW_H;
+    if (row >= LIST_ROWS) return -1;
+    return row;
+  }
+
   void writePageIndicator(int page, int count)
   {
     constexpr int16_t y = 204, spacing = 12;

@@ -63,10 +63,10 @@ namespace UI
 
     int SitesView::hitTest(int16_t x, int16_t y) const
     {
-        if (x < Screen::LIST_LEFT || x >= Screen::LIST_RIGHT) return -1;
-        if (y < Screen::LIST_TOP) return -1;
-        int row = (y - Screen::LIST_TOP) / Screen::LIST_ROW_H;
-        if (row >= Screen::LIST_ROWS) return -1;
+        int row = Screen::rowHitTest(x, y);
+        if (row == -1) {
+          return -1;
+        }
         size_t index = page * Screen::LIST_ROWS + row;
         return index < Sites::count() ? (int)index : -1;
     }
