@@ -103,7 +103,8 @@ namespace Screen
 
   void writeMessage(const char* text)
   {
-    writeStringToScreen(text, 120, 120, 4);
+    // padded so a shorter message fully covers a longer one
+    writeFitted(text, 120, 120, 4, 180);
   }
 
   void writeListRow(int16_t row, const char* text)

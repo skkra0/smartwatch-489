@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <atomic>
 #include <Debug.h>
 #include <NimBLEDevice.h>
 #include <TimeManager.h>
@@ -186,6 +187,47 @@ namespace
           memset(site.key, 0, sizeof(site.key));
         }
     } totpCallbacks;
+
+    // A pairing waiting for the user to compare codes and confirm on the watch.
+    // Written on the NimBLE task, read on the main loop.
+    // pendingHandle is stored last, so once it's set pendingPin is valid.
+    std::atomic<uint32_t> pendingPin{0};
+    std::atomic<uint16_t> pendingHandle{BLE_HS_CONN_HANDLE_NONE};
+
+    class ServerCallbacks : public NimBLEServerCallbacks
+    {
+        void onConnect(NimBLEServer* server, NimBLEConnInfo& connInfo) override
+        {
+            // Ask the central to pair right away (or re-encrypt if it's already
+            // bonded) instead of waiting for its first protected write.
+            NimBLEDevice::startSecurity(connInfo.getConnHandle());
+        }
+
+        void onDisconnect(NimBLEServer* server, NimBLEConnInfo& connInfo, int reason) override
+        {
+            pendingHandle = BLE_HS_CONN_HANDLE_NONE;
+        }
+
+        // Numeric comparison: both devices show the same 6-digit pin.
+        // The answer comes later from BLE::answerPairing().
+        void onConfirmPassKey(NimBLEConnInfo& connInfo, uint32_t pin) override
+        {
+            pendingPin = pin;
+            pendingHandle = connInfo.getConnHandle();
+        }
+
+        void onAuthenticationComplete(NimBLEConnInfo& connInfo) override
+        {
+            pendingHandle = BLE_HS_CONN_HANDLE_NONE;
+            // the characteristics already reject unauthenticated writes, but
+            // there's no reason to keep a link that failed pairing
+            if (!connInfo.isEncrypted() || !connInfo.isAuthenticated())
+            {
+                DEBUG_PRINTLN("pairing failed, disconnecting");
+                NimBLEDevice::getServer()->disconnect(connInfo);
+            }
+        }
+    } serverCallbacks;
 }
 
 namespace BLE
@@ -198,19 +240,27 @@ namespace BLE
 
         NimBLEDevice::init(DEVICE_NAME);
 
-        // NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_YESNO);
-        // NimBLEDevice::setSecurityAuth(BLE_SM_PAIR_AUTHREQ_BOND | BLE_SM_PAIR_AUTHREQ_MITM | BLE_SM_PAIR_AUTHREQ_SC);
+        // Secure Connections with MITM protection: the watch has a screen and
+        // yes/no buttons, so pairing uses numeric comparison. Bond so a paired
+        // laptop reconnects without asking again.
+        NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_YESNO);
+        NimBLEDevice::setSecurityAuth(true /* bond */, true /* mitm */, true /* secure connections */);
 
         NimBLEServer* server = NimBLEDevice::createServer();
+        // false: serverCallbacks is static, so the server must not delete it
+        server->setCallbacks(&serverCallbacks, false);
         server->advertiseOnDisconnect(true);
         NimBLEService* service = server->createService(SERVICE_UUID);
 
+        // writes need an encrypted link from a device paired with MITM protection
+        constexpr uint32_t SECURE_WRITE = NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::WRITE_AUTHEN;
+
         // writable characteristic for setting the time (UTC and offset) and optionally providing WiFi credentials for future self sync
-        NimBLECharacteristic* timeChar = service->createCharacteristic(TIME_UUID, NIMBLE_PROPERTY::WRITE);
+        NimBLECharacteristic* timeChar = service->createCharacteristic(TIME_UUID, SECURE_WRITE);
         timeChar->setCallbacks(&timeCallbacks);
 
         // writable characteristic for sending TOTP strings (otpauth://totp/ ...)
-        NimBLECharacteristic* totpChar = service->createCharacteristic(TOTP_UUID, NIMBLE_PROPERTY::WRITE);
+        NimBLECharacteristic* totpChar = service->createCharacteristic(TOTP_UUID, SECURE_WRITE);
         totpChar->setCallbacks(&totpCallbacks);
 
         NimBLEAdvertising* advertising = NimBLEDevice::getAdvertising();
@@ -233,7 +283,50 @@ namespace BLE
       }
       // clearAll: delete the server/services so the next start() rebuilds them
       NimBLEDevice::deinit(true);
+      pendingHandle = BLE_HS_CONN_HANDLE_NONE;
       DEBUG_PRINTLN("ble off");
+    }
+
+    bool pendingPairing(uint32_t& pin)
+    {
+        if (pendingHandle == BLE_HS_CONN_HANDLE_NONE) return false;
+        pin = pendingPin;
+        return true;
+    }
+
+    void answerPairing(bool accept)
+    {
+        uint16_t handle = pendingHandle.exchange(BLE_HS_CONN_HANDLE_NONE);
+        if (handle == BLE_HS_CONN_HANDLE_NONE) return;
+        NimBLEConnInfo connInfo = NimBLEDevice::getServer()->getPeerInfoByHandle(handle);
+        NimBLEDevice::injectConfirmPasskey(connInfo, accept);
+    }
+
+    bool forgetDevices()
+    {
+        if (!NimBLEDevice::isInitialized()) return false;
+
+        // NimBLE won't delete a bond that includes an identity key (macOS sends
+        // one) while advertising, so pause advertising around the delete.
+        NimBLEAdvertising* advertising = NimBLEDevice::getAdvertising();
+        advertising->stop();
+        int bonds = NimBLEDevice::getNumBonds();
+        bool ok = NimBLEDevice::deleteAllBonds();
+
+        // deleteAllBonds() only drops links to bonded devices. Disconnect
+        // everyone so any open link has to pair again.
+        NimBLEServer* server = NimBLEDevice::getServer();
+        for (uint16_t handle : server->getPeerDevices())
+        {
+            server->disconnect(handle);
+        }
+        advertising->start();
+
+        #if DEBUG
+        if (ok) Serial.printf("forgot %d device(s)\n", bonds);
+        else Serial.println("failed to forget devices");
+        #endif
+        return ok;
     }
 
     bool isConnected()

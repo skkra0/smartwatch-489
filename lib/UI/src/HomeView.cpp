@@ -19,9 +19,10 @@ namespace UI
         switch (e.gesture) {
             case Touch::Gesture::SwipeLeft: showSites(); break;
             case Touch::Gesture::SwipeUp:
-            case Touch::Gesture::SwipeDown::
+            case Touch::Gesture::SwipeDown:
                 showSettings();
                 break;
+            default: break;
         }
     }
 

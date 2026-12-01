@@ -11,12 +11,18 @@ namespace UI
     private:
         enum Button {
           None,
+          Forget,
+          Confirm,
           Done,
           Extend,
         };
         time_t endAt;
         bool lastConnected = false;
+        // showing a pairing pin for the user to confirm
+        bool confirming = false;
         Button hitTest(int16_t x, int16_t y);
+        void drawStatus();
+        void drawPairing(uint32_t pin);
         void writeStatus();
     public:
         void enter() override;
